@@ -1,0 +1,67 @@
+# 3D mesh / 三维模型
+mesh: ../assets/meshes/large_tray/tray_large.obj
+mesh_unit: m
+mesh_scale: 1.0
+
+# Camera / 相机采集
+width: 640
+height: 480
+fps: 30
+
+# Pose output frames / 位姿输出坐标系名称
+camera_frame: color_optical_frame
+object_frame: box
+
+# Pose inference / 位姿推理后端与评分阈值
+backend: trt
+min_score: 0.5
+
+# Tracking / 跟踪预测与短暂失效恢复
+kalman_motion_prediction:
+  activate: true
+  max_dt_s: 0.5
+tracking_recovery:
+  activate: true
+  timeout_s: 5.0
+  confirm_frames: 2
+
+# Detection and initialization / 检测与初始化
+# activate selects auto initialization; YOLOE takes priority when enabled. / activate 控制自动初始化；启用 YOLOE 时优先使用 YOLOE。
+groundingdino_sam2_dinov2_detect:
+  activate: true
+  use_sam2: false
+yoloe_detection:
+  activate: true
+  model: yoloe-26s-seg.pt
+  prompt_embeddings: ../assets/references/large_tray/prompt_embeddings.npz
+  conf: 0.05
+  imgsz: 640
+  device: '0'
+  max_candidates: 3
+
+# Output and logging / 输出与日志
+output: ../outputs/box_example
+
+# AprilTag reference pose / AprilTag 参考位姿（填入实测参数后启用）
+apriltag:
+  activate: false
+  family: tag36h11
+  id: 180
+  tag_size_m: 0.048  # EXAMPLE: measured corner-to-corner edge, excluding white margin / 示例，需实测
+  # T_TO maps ORIGINAL scaled mesh coordinates into the tag frame, in meters.
+  # Tag origin: center; x right, y down, z into the printed tag in canonical orientation.
+  # T_CO = T_CT @ T_TO.
+  # 原始 mesh 坐标 -> 标签坐标，平移单位 m；标签中心为原点，x 向右、y 向下、z 指向标签内部。
+  T_TO:
+    - [0, 1, 0, 0]
+    - [0, 0, 1, -0.02]
+    - [1, 0, 0, -0.12]
+    - [0, 0, 0, 1]
+  min_side_px: 20
+  max_reprojection_error_px: 2.0
+  max_pose_ambiguity: 1.0  # native best/second object-space squared error; 1 disables rejection / 原生物空间平方误差比，1 不筛选
+
+# Shared pose evaluation / WAPR 与 AprilTag 共用的逐轴评分标准
+evaluation:
+  position_threshold_mm: 15  # Each |dx|, |dy|, |dz| <= 15 mm
+  orientation_threshold_deg: 2  # Each wrapped |droll|, |dpitch|, |dyaw| <= 2 deg
