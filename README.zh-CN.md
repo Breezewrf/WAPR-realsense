@@ -19,6 +19,13 @@
 
 ## 安装与启动
 
+支持两种部署方式：
+
+- **机器人端侧部署**：在机器人的 Jetson 上运行相机采集和模型推理，会占用端侧算力，并需要搭建 CUDA、TensorRT 等完整推理环境，环境适配较复杂。
+- **Server-client 模式**：将模型部署在高性能服务器上，通过 API 提供推理服务；机器人端只运行相机客户端，上传 RGB-D 并接收位姿结果，降低端侧算力占用和环境搭建成本。具体命令见 [API 使用文档](doc/api.zh-CN.md)。
+
+以下第 1–2 节介绍完整推理环境的安装和本地启动；Server-client 模式部署 Jetson 客户端时，直接按[客户端安装与启动](doc/api.zh-CN.md#安装与运行客户端)操作。
+
 ### 1. 准备环境和目标模型
 
 | 平台 | Python | 安装命令 |
@@ -35,7 +42,6 @@ export WAPR_CACHE_DIR="$PWD/.wapr_runtime"
 ```
 
 **For Jetson**:
-
 
 ```bash
 # Orin NX / Python 3.8
@@ -66,7 +72,6 @@ python -m wapr_realsense --check-camera  # 读取一帧 RealSense RGB-D，完成
 | YOLOE | [box.example.yaml](configs/box.example.yaml) | 随仓库提供的 box mesh 和 NPZ；用于自动初始化和恢复定位 |
 | 手动 ROI | 同一配置，加 `--init roi --no-yoloe` | 手动提供 bbox，不加载检测模型 |
 
-
 ```bash
 python -m wapr_realsense --config configs/box.example.yaml --web --web-host 0.0.0.0
 ```
@@ -76,6 +81,10 @@ python -m wapr_realsense --config configs/box.example.yaml --web --web-host 0.0.
 
 使用 OpenCV 窗口时去掉 `--web --web-host 0.0.0.0`；手动模式在冻结画面上框选后按 Enter/空格确认。
 `r` 重新初始化、`s` 保存快照、`q`/Esc 退出。
+
+### 3. 远程连续跟踪（单客户端）
+
+支持 Agibot X2 + Orbbec Gemini355、Unitree G1 + RealSense 的 Jetson 客户端。服务端和客户端启动命令见 [API 使用文档](doc/api.zh-CN.md)。
 
 **配置文件与命令行覆盖**
 
@@ -89,10 +98,8 @@ python -m wapr_realsense --config configs/box.example.yaml --web --web-host 0.0.
 | YOLOE 开关 | `--yoloe` / `--no-yoloe` |
 | 模型与参考特征 | `--yoloe-model MODEL` · `--yoloe-prompt-embeddings PATH` · `--yoloe-device DEVICE` |
 | YOLOE 推理 | `--yoloe-conf FLOAT` · `--yoloe-imgsz INT` · `--yoloe-max-candidates INT` |
-| 界面 | `--web` · `--web-host HOST` · `--web-port INT` · `--web-demo` · `--no-display` |
+| 界面 | `--web` · `--api` · `--web-host HOST` · `--web-port INT` · `--web-demo` · `--no-display` |
 | 输出与计时 | `--output PATH` · `--print-every INT` · `--log-poses` · `--timing-interval FLOAT` · `--profile-tracking` · `--max-frames INT` |
-
-
 
 ## 开始跟踪你自己的目标物体
 

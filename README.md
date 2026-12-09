@@ -19,6 +19,13 @@ RealSense RGB-D single-object 6D pose tracking based on [WAPR](https://github.co
 
 ## Installation and startup
 
+Two deployment options are available:
+
+- **On-robot deployment**: run camera capture and model inference on the robot's Jetson. This consumes onboard compute and requires a full inference environment, including CUDA and TensorRT, which can be more involved to configure.
+- **Server-client mode**: deploy the models on a high-performance server that provides inference through an API. The robot runs only the camera client, uploads RGB-D and receives pose results, reducing onboard compute usage and environment setup effort. See the [API guide](doc/api.md) for commands.
+
+Sections 1–2 below cover the full inference environment and local startup. For a Jetson camera client only, go directly to [client installation and startup](doc/api.md#install-and-run-the-client).
+
 ### 1. Prepare the environment and object model
 
 | Platform | Python | Installation command |
@@ -75,6 +82,10 @@ After warmup, click **Detect**; draw a box first in manual mode. The web interfa
 For an OpenCV window, omit `--web --web-host 0.0.0.0`. In manual mode, select a box on the frozen frame and confirm with Enter/Space.
 Use `r` to reinitialize, `s` to save a snapshot and `q`/Esc to exit.
 
+### 3. Remote continuous tracking (one client)
+
+Jetson clients support Agibot X2 + Orbbec Gemini355 and Unitree G1 + RealSense. See the [API guide](doc/api.md) for server and client startup commands.
+
 **Configuration and CLI overrides**
 
 | Category | Override arguments |
@@ -87,7 +98,7 @@ Use `r` to reinitialize, `s` to save a snapshot and `q`/Esc to exit.
 | YOLOE switch | `--yoloe` / `--no-yoloe` |
 | Model and reference features | `--yoloe-model MODEL` · `--yoloe-prompt-embeddings PATH` · `--yoloe-device DEVICE` |
 | YOLOE inference | `--yoloe-conf FLOAT` · `--yoloe-imgsz INT` · `--yoloe-max-candidates INT` |
-| Interface | `--web` · `--web-host HOST` · `--web-port INT` · `--web-demo` · `--no-display` |
+| Interface | `--web` · `--api` · `--web-host HOST` · `--web-port INT` · `--web-demo` · `--no-display` |
 | Output and timing | `--output PATH` · `--print-every INT` · `--log-poses` · `--timing-interval FLOAT` · `--profile-tracking` · `--max-frames INT` |
 
 ## Start tracking your customized object

@@ -100,7 +100,7 @@ function updateControls() {
   const ready = online && lastState && lastState.can_detect && !submitting && !changingMode && !selecting;
   $("detect").disabled = !ready || (lastState.manual && !bbox);
   $("manual").disabled = !online || !lastState || !lastState.can_change_mode || submitting || changingMode || selecting;
-  $("draw").hidden = !lastState || !lastState.manual;
+  $("draw").hidden = !lastState || !lastState.manual || lastState.api;
   $("draw").disabled = !ready;
 }
 
@@ -141,6 +141,17 @@ function render(state) {
   $("status-card").dataset.status = state.status;
   $("hint").textContent = state.notice || (state.manual && state.status === "INITIALIZED"
     ? "在画面上拖动框选目标，然后点击 Detect。" : hints[state.status] || "");
+  $("manual").parentElement.hidden = Boolean(state.api);
+  if (state.api) {
+    $("detect").textContent = "Reset tracking";
+    if (!state.notice && state.status === "INITIALIZED") $("hint").textContent = "Waiting for remote RGB-D frames.";
+  }
+  $("pose-block").hidden = !state.api || !state.result;
+  $("pose").textContent = state.result ? JSON.stringify({
+    frame_number: state.result.frame_number, status: state.result.status, valid: state.result.valid,
+    t_m: state.result.t_m, quaternion_xyzw: state.result.quaternion_xyzw,
+    score_6d: state.result.score_6d, processing_ms: state.result.processing_ms
+  }, null, 2) : "";
   if (!changingMode) $("manual").checked = state.manual;
   $("demo").hidden = !state.demo;
   $("error").hidden = !state.error && !localError;
@@ -182,6 +193,7 @@ async function poll() {
         }
       } else if (image.status === 204) {
         hideFrame("Waiting for preview");
+        lastVersion = state.image_version;
       } else {
         throw new Error("Preview unavailable");
       }
@@ -220,7 +232,7 @@ $("detect").addEventListener("click", async () => {
   localError = null;
   updateControls();
   try {
-    await api("/api/detect", lastState.manual ? {bbox, token: frozen.token} : {});
+    await api(lastState.api ? "/api/reset" : "/api/detect", lastState.manual ? {bbox, token: frozen.token} : {});
     clearSelection();
   } catch (error) {
     showError(error);
