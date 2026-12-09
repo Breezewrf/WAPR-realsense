@@ -124,6 +124,7 @@ def parse_args(argv=None):
     parser.add_argument("--bbox", nargs=4, type=int, metavar=("X", "Y", "W", "H"))
     parser.add_argument("--no-display", action="store_true")
     parser.add_argument("--web", action="store_true", help="Serve the browser demo with automatic or manual initialization")
+    parser.add_argument("--api", action="store_true", help="Track uploaded RGB-D frames from one remote client; also serve the web preview")
     parser.add_argument("--web-host", default="127.0.0.1", help="Use 0.0.0.0 for Jetson LAN access")
     parser.add_argument("--web-port", type=int, default=8000)
     parser.add_argument("--web-demo", action="store_true", help="Simulated browser lifecycle; no camera or models")
@@ -228,6 +229,8 @@ def parse_args(argv=None):
         parser.error("YOLOE requires prompt_embeddings; create the NPZ with examples/camera_yoloe_fuse.py")
     if args.web_demo:
         args.web = True
+    if args.api and (args.replay or args.check_camera or args.web_demo or args.bbox is not None):
+        parser.error("--api cannot be combined with --replay, --check-camera, --web-demo or --bbox; send bbox in a frame request")
     if not 1 <= args.web_port <= 65535:
         parser.error("--web-port must be between 1 and 65535")
     if args.web:
@@ -312,6 +315,9 @@ def replay(args, session, mesh, output, writer, tracking_timing=None):
 
 def main(argv=None):
     args = parse_args(argv)
+    if args.api:
+        from .api import run
+        return run(args)
     if args.web:
         from .web import run
         return run(args)

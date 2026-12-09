@@ -1,5 +1,6 @@
 # Local environments and Python/build artifacts
 .venv/
+.venv-client/
 venv/
 __pycache__/
 *.py[cod]

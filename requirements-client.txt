@@ -1,0 +1,5 @@
+# Shared CPU-only dependencies for the remote camera client.
+# Keep NumPy compatible with the Orbbec SDK's Python-version-specific wheels.
+numpy>=1.24,<2; python_version < "3.12"
+numpy>=2.1,<3; python_version >= "3.12"
+opencv-python-headless>=4.8,<4.12

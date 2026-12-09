@@ -19,6 +19,8 @@
 
 ## 安装与启动
 
+仅部署远程相机客户端时，直接使用[客户端精简环境](doc/api.zh-CN.md#安装与运行客户端)，按所选相机安装 requirements。
+
 ### 1. 准备环境和目标模型
 
 | 平台 | Python | 安装命令 |
@@ -35,7 +37,6 @@ export WAPR_CACHE_DIR="$PWD/.wapr_runtime"
 ```
 
 **For Jetson**:
-
 
 ```bash
 # Orin NX / Python 3.8
@@ -66,7 +67,6 @@ python -m wapr_realsense --check-camera  # 读取一帧 RealSense RGB-D，完成
 | YOLOE | [box.example.yaml](configs/box.example.yaml) | 随仓库提供的 box mesh 和 NPZ；用于自动初始化和恢复定位 |
 | 手动 ROI | 同一配置，加 `--init roi --no-yoloe` | 手动提供 bbox，不加载检测模型 |
 
-
 ```bash
 python -m wapr_realsense --config configs/box.example.yaml --web --web-host 0.0.0.0
 ```
@@ -76,6 +76,10 @@ python -m wapr_realsense --config configs/box.example.yaml --web --web-host 0.0.
 
 使用 OpenCV 窗口时去掉 `--web --web-host 0.0.0.0`；手动模式在冻结画面上框选后按 Enter/空格确认。
 `r` 重新初始化、`s` 保存快照、`q`/Esc 退出。
+
+### 3. 远程连续跟踪（单客户端）
+
+使用 RealSense 或奥比中光 Gemini 335 客户端向服务端上传 RGB-D。服务端启动、客户端精简安装、相机配置及 HTTP/Python 接口见 [API 使用文档](doc/api.zh-CN.md)。
 
 **配置文件与命令行覆盖**
 
@@ -89,10 +93,8 @@ python -m wapr_realsense --config configs/box.example.yaml --web --web-host 0.0.
 | YOLOE 开关 | `--yoloe` / `--no-yoloe` |
 | 模型与参考特征 | `--yoloe-model MODEL` · `--yoloe-prompt-embeddings PATH` · `--yoloe-device DEVICE` |
 | YOLOE 推理 | `--yoloe-conf FLOAT` · `--yoloe-imgsz INT` · `--yoloe-max-candidates INT` |
-| 界面 | `--web` · `--web-host HOST` · `--web-port INT` · `--web-demo` · `--no-display` |
+| 界面 | `--web` · `--api` · `--web-host HOST` · `--web-port INT` · `--web-demo` · `--no-display` |
 | 输出与计时 | `--output PATH` · `--print-every INT` · `--log-poses` · `--timing-interval FLOAT` · `--profile-tracking` · `--max-frames INT` |
-
-
 
 ## 开始跟踪你自己的目标物体
 

@@ -18,6 +18,7 @@ async function main() {
   let nextPoll;
   let imageRequests = 0;
   let detectRequests = 0;
+  let resetRequests = 0;
   let disconnected = false;
   let selectionToken = 0;
   let lastDetect = null;
@@ -34,6 +35,10 @@ async function main() {
         detectRequests++;
         lastDetect = JSON.parse(options.body);
         return {ok: true, status: 202, json: async () => ({accepted: true})};
+      }
+      if (url === "/api/reset") {
+        resetRequests++;
+        return {ok: true, json: async () => ({status: "reset", valid: false})};
       }
       if (url === "/api/mode") {
         state.manual = JSON.parse(options.body).manual;
@@ -128,7 +133,24 @@ async function main() {
   await nextPoll();
   assert.equal(elements.frame.hidden, true);
   assert.equal(elements.error.textContent, "Camera disconnected");
-  console.log("Web UI lifecycle, Detect, timing and disconnection checks passed.");
+  setState("TRACKING", 6);
+  state.api = true;
+  state.result = {frame_number: 42, status: "tracking", valid: true, t_m: [0, 0, 1],
+    quaternion_xyzw: [0, 0, 0, 1], score_6d: 0.8, processing_ms: 20};
+  await nextPoll();
+  assert.equal(elements.manual.parentElement.hidden, true);
+  assert.equal(elements.draw.hidden, true);
+  assert.equal(elements.detect.textContent, "Reset tracking");
+  assert.equal(elements["pose-block"].hidden, false);
+  assert.equal(JSON.parse(elements.pose.textContent).frame_number, 42);
+  await elements.detect.click();
+  assert.equal(resetRequests, 1);
+  setState("INITIALIZED", 7);
+  state.api = true;
+  await nextPoll();
+  assert.equal(elements["pose-block"].hidden, true);
+  assert.equal(elements.hint.textContent, "Waiting for remote RGB-D frames.");
+  console.log("Web UI lifecycle, Detect, API results/reset, timing and disconnection checks passed.");
 }
 
 main().catch((error) => { console.error(error); process.exitCode = 1; });

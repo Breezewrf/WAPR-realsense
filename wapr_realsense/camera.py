@@ -70,8 +70,10 @@ def convert_aligned_frame(bgr, raw_depth, depth_scale_m, maps=None):
     return np.ascontiguousarray(rgb), np.ascontiguousarray(depth_m)
 
 
-class RealSenseCamera:
-    """A D455-compatible synchronized source with one replaceable latest frame."""
+class LatestFrameCamera:
+    """Shared latest-frame buffer for local camera adapters."""
+
+    camera_name = "RGB-D"
 
     def __init__(self, width=640, height=480, fps=15, serial=None):
         self.width, self.height, self.fps, self.serial = width, height, fps, serial
@@ -82,6 +84,42 @@ class RealSenseCamera:
         self._thread = None
         self._pipeline = None
         self.info = {}
+
+    def read(self, after_number=None, timeout=10.0):
+        deadline = time.monotonic() + timeout
+        with self._condition:
+            while True:
+                if self._error is not None:
+                    raise RuntimeError("%s acquisition failed: %s" % (self.camera_name, self._error)) from self._error
+                if self._stop.is_set():
+                    raise RuntimeError("%s camera is closed" % self.camera_name)
+                if self._latest is not None and self._latest.number != after_number:
+                    return self._latest
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError("No new %s RGB-D frame; check USB 3, device access and camera ownership" % self.camera_name)
+                self._condition.wait(remaining)
+
+    def close(self):
+        self._stop.set()
+        with self._condition:
+            self._condition.notify_all()
+        if self._pipeline is not None:
+            try:
+                self._pipeline.stop()
+            finally:
+                self._pipeline = None
+                if self._thread is not None:
+                    self._thread.join(timeout=6)
+
+    def __exit__(self, *_args):
+        self.close()
+
+
+class RealSenseCamera(LatestFrameCamera):
+    """A D455-compatible synchronized source with one replaceable latest frame."""
+
+    camera_name = "RealSense"
 
     def __enter__(self):
         try:
@@ -140,33 +178,3 @@ class RealSenseCamera:
         except BaseException:
             self.close()
             raise
-
-    def read(self, after_number=None, timeout=10.0):
-        deadline = time.monotonic() + timeout
-        with self._condition:
-            while True:
-                if self._error is not None:
-                    raise RuntimeError("RealSense acquisition failed: %s" % self._error) from self._error
-                if self._stop.is_set():
-                    raise RuntimeError("RealSense camera is closed")
-                if self._latest is not None and self._latest.number != after_number:
-                    return self._latest
-                remaining = deadline - time.monotonic()
-                if remaining <= 0:
-                    raise TimeoutError("No new RealSense RGB-D frame; check USB 3, device access and camera ownership")
-                self._condition.wait(remaining)
-
-    def close(self):
-        self._stop.set()
-        with self._condition:
-            self._condition.notify_all()
-        if self._pipeline is not None:
-            try:
-                self._pipeline.stop()
-            finally:
-                self._pipeline = None
-                if self._thread is not None:
-                    self._thread.join(timeout=6)
-
-    def __exit__(self, *_args):
-        self.close()

@@ -19,6 +19,8 @@ RealSense RGB-D single-object 6D pose tracking based on [WAPR](https://github.co
 
 ## Installation and startup
 
+For a remote camera client, go directly to the [minimal client environment](doc/api.md#install-and-run-the-client) and install the requirements for your camera.
+
 ### 1. Prepare the environment and object model
 
 | Platform | Python | Installation command |
@@ -75,6 +77,10 @@ After warmup, click **Detect**; draw a box first in manual mode. The web interfa
 For an OpenCV window, omit `--web --web-host 0.0.0.0`. In manual mode, select a box on the frozen frame and confirm with Enter/Space.
 Use `r` to reinitialize, `s` to save a snapshot and `q`/Esc to exit.
 
+### 3. Remote continuous tracking (one client)
+
+Stream RGB-D from a RealSense or Orbbec Gemini 335 client to the inference server. See the [API guide](doc/api.md) for server startup, minimal client installation, camera settings and the HTTP/Python interfaces.
+
 **Configuration and CLI overrides**
 
 | Category | Override arguments |
@@ -87,7 +93,7 @@ Use `r` to reinitialize, `s` to save a snapshot and `q`/Esc to exit.
 | YOLOE switch | `--yoloe` / `--no-yoloe` |
 | Model and reference features | `--yoloe-model MODEL` · `--yoloe-prompt-embeddings PATH` · `--yoloe-device DEVICE` |
 | YOLOE inference | `--yoloe-conf FLOAT` · `--yoloe-imgsz INT` · `--yoloe-max-candidates INT` |
-| Interface | `--web` · `--web-host HOST` · `--web-port INT` · `--web-demo` · `--no-display` |
+| Interface | `--web` · `--api` · `--web-host HOST` · `--web-port INT` · `--web-demo` · `--no-display` |
 | Output and timing | `--output PATH` · `--print-every INT` · `--log-poses` · `--timing-interval FLOAT` · `--profile-tracking` · `--max-frames INT` |
 
 ## Start tracking your customized object
