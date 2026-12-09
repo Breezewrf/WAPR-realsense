@@ -2,7 +2,7 @@
 
 [English](api.md) | 中文 | [返回 README](../README.zh-CN.md)
 
-一个推理服务端处理一个远程 RGB-D 数据流。服务端加载配置中的 mesh 和模型，客户端负责采集和上传场景帧。以下命令均在仓库根目录执行。
+此 API 用于 humanoid 的 Jetson 相机客户端：机器人采集并上传 RGB-D，服务端执行连续位姿跟踪。以下命令均在仓库根目录执行。
 
 ## 启动服务端
 
@@ -19,44 +19,41 @@ hostname -I
 
 ## 安装与运行客户端
 
-客户端支持 RealSense（默认）和奥比中光 Gemini 335。clone 后在仓库根目录创建独立的精简环境，建议 Python 3.10：
+在机器人的 Jetson 上创建并激活客户端环境：
 
 ```bash
-python3.10 -m venv .venv-client
+uv venv .venv-client --python=3.10
 source .venv-client/bin/activate
 ```
 
-Gemini 335 客户端安装与启动：
+将下面的 `<服务端IP>` 替换为推理服务端的实际 IP。
+
+### 1. Agibot X2 + Orbbec Gemini355
 
 ```bash
-python -m pip install --no-deps -r requirements-client-orbbec.txt
-python -m wapr_realsense.client --url http://<服务端IP>:8000 --camera orbbec
+uv pip install --upgrade pyorbbecsdk2
+unset LD_LIBRARY_PATH
+aima em stop-app orbbec_camera
+python -m wapr_realsense.client --url "http://<服务端IP>:8000" --camera orbbec
 ```
 
-RealSense 客户端安装与启动：
+`unset LD_LIBRARY_PATH` 避免加载其他版本的 Orbbec SDK 动态库。
+
+### 2. Unitree G1 + RealSense
 
 ```bash
-python -m pip install -r requirements-client-realsense.txt
-python -m wapr_realsense.client --url http://<服务端IP>:8000 --camera realsense
+uv pip install pyrealsense2
+python -m wapr_realsense.client --url "http://<服务端IP>:8000" --camera realsense
 ```
 
-[公共依赖](../requirements-client.txt)只有 NumPy 和无 GUI 的 OpenCV；[Orbbec 配置](../requirements-client-orbbec.txt)额外安装 `pyorbbecsdk2`，[RealSense 配置](../requirements-client-realsense.txt)额外安装 `pyrealsense2`。HTTP 上传使用 Python 标准库。Orbbec SDK 2.1.3 的包元数据还声明了 Open3D、pygame 等示例依赖，所以精简安装命令使用 `--no-deps`；本客户端实际使用的依赖已在 requirements 中显式列出。
+## 预览与常用参数
 
-在仓库根目录运行即可，无需 `pip install -e .`。客户端不需要运行服务端的 `uv sync` 或 `scripts/setup_runtime.py`，不需要 PyTorch、TensorRT、YOLOE、模型权重或 GPU。[Orbbec SDK 官方安装说明](https://orbbec.github.io/pyorbbecsdk/en/source/2_installation/install_the_package.html)中，发行包名为 `pyorbbecsdk2`，Python 导入名为 `pyorbbecsdk`。
+浏览器打开 `http://<服务端IP>:8000` 查看跟踪画面和位姿。一个服务端同时处理一个客户端，客户端启动后持续上传最新 RGB-D 帧。
 
-Windows 创建环境后使用 `.venv-client\Scripts\Activate.ps1` 激活，其余 `python` 命令相同。
+启动命令可追加 `--serial SERIAL` 选择相机，或 `--width 640 --height 480 --fps 30` 设置采集尺寸和帧率。
 
-## 相机配置
-
-用 `--serial SERIAL` 选择设备；`--width` / `--height` 指定彩色图尺寸，`--fps` 指定 RGB 和深度的共同采集帧率，例如 `--width 640 --height 480 --fps 30`。如原生深度分辨率不同，客户端会选择同帧率的邻近深度配置，再用 SDK 软件 D2C 对齐到指定彩色图尺寸；不支持的彩色配置会列出设备可用配置，不会静默更换。RealSense 也可显式指定 `--camera realsense`。
-
-Gemini 335 采集端启用帧同步和完整 RGB-D 帧组输出，将 SDK 的毫米深度尺度换算成米，并保留设备时间戳。软件 D2C 输出无畸变深度，客户端只校正原始彩色图，使用对齐后深度的内参作为上传 `K`，避免重复扭曲深度；几何处理依据 [Orbbec 对齐实现](https://github.com/orbbec/OrbbecSDK_v2/blob/main/src/filter/publicfilters/Align.cpp)。仅保留最新采集帧，沿用同一个服务端 API 和连续跟踪状态。
-
-Linux 无法枚举或打开相机时，先检查 USB 3 连接和其他程序的设备占用，并按官方安装文档配置 udev 规则。Gemini 335 不需要在服务端安装相机 SDK。
-
-## Web 预览与跟踪行为
-
-浏览器打开 `http://<服务端IP>:8000`，查看最新位姿叠加图、状态、耗时和位姿结果。API 模式不打开服务端相机，保留**一个连续跟踪状态**：首帧初始化，后续帧使用上一帧位姿继续 tracking；自动模式丢失后重新搜索。Kalman 预测和短暂失效恢复沿用服务端配置。客户端逐帧请求，收到结果后再发下一帧，不需要 client ID 或 session。示例客户端在每次响应后读取相机最新帧，避免积压；首帧可能包含后端延迟加载，耗时较长。
+<details>
+<summary>HTTP / Python 接口参考（自定义客户端）</summary>
 
 ## HTTP API
 
@@ -108,6 +105,8 @@ first_result = tracker.track(first_frame, reset=True)  # ROI 模式加 bbox=[x, 
 next_result = tracker.track(next_frame)
 tracker.reset()
 ```
+
+</details>
 
 ## 连接排查
 

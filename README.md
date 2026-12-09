@@ -19,7 +19,12 @@ RealSense RGB-D single-object 6D pose tracking based on [WAPR](https://github.co
 
 ## Installation and startup
 
-For a remote camera client, go directly to the [minimal client environment](doc/api.md#install-and-run-the-client) and install the requirements for your camera.
+Two deployment options are available:
+
+- **On-robot deployment**: run camera capture and model inference on the robot's Jetson. This consumes onboard compute and requires a full inference environment, including CUDA and TensorRT, which can be more involved to configure.
+- **Server-client mode**: deploy the models on a high-performance server that provides inference through an API. The robot runs only the camera client, uploads RGB-D and receives pose results, reducing onboard compute usage and environment setup effort. See the [API guide](doc/api.md) for commands.
+
+Sections 1–2 below cover the full inference environment and local startup. For a Jetson camera client only, go directly to [client installation and startup](doc/api.md#install-and-run-the-client).
 
 ### 1. Prepare the environment and object model
 
@@ -79,7 +84,7 @@ Use `r` to reinitialize, `s` to save a snapshot and `q`/Esc to exit.
 
 ### 3. Remote continuous tracking (one client)
 
-Stream RGB-D from a RealSense or Orbbec Gemini 335 client to the inference server. See the [API guide](doc/api.md) for server startup, minimal client installation, camera settings and the HTTP/Python interfaces.
+Jetson clients support Agibot X2 + Orbbec Gemini355 and Unitree G1 + RealSense. See the [API guide](doc/api.md) for server and client startup commands.
 
 **Configuration and CLI overrides**
 

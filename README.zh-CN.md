@@ -19,7 +19,12 @@
 
 ## 安装与启动
 
-仅部署远程相机客户端时，直接使用[客户端精简环境](doc/api.zh-CN.md#安装与运行客户端)，按所选相机安装 requirements。
+支持两种部署方式：
+
+- **机器人端侧部署**：在机器人的 Jetson 上运行相机采集和模型推理，会占用端侧算力，并需要搭建 CUDA、TensorRT 等完整推理环境，环境适配较复杂。
+- **Server-client 模式**：将模型部署在高性能服务器上，通过 API 提供推理服务；机器人端只运行相机客户端，上传 RGB-D 并接收位姿结果，降低端侧算力占用和环境搭建成本。具体命令见 [API 使用文档](doc/api.zh-CN.md)。
+
+以下第 1–2 节介绍完整推理环境的安装和本地启动；Server-client 模式部署 Jetson 客户端时，直接按[客户端安装与启动](doc/api.zh-CN.md#安装与运行客户端)操作。
 
 ### 1. 准备环境和目标模型
 
@@ -79,7 +84,7 @@ python -m wapr_realsense --config configs/box.example.yaml --web --web-host 0.0.
 
 ### 3. 远程连续跟踪（单客户端）
 
-使用 RealSense 或奥比中光 Gemini 335 客户端向服务端上传 RGB-D。服务端启动、客户端精简安装、相机配置及 HTTP/Python 接口见 [API 使用文档](doc/api.zh-CN.md)。
+支持 Agibot X2 + Orbbec Gemini355、Unitree G1 + RealSense 的 Jetson 客户端。服务端和客户端启动命令见 [API 使用文档](doc/api.zh-CN.md)。
 
 **配置文件与命令行覆盖**
 

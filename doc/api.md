@@ -2,7 +2,7 @@
 
 English | [中文](api.zh-CN.md) | [Back to README](../README.md)
 
-One inference server tracks one remote RGB-D stream. The server loads the configured mesh and models; the client captures and uploads scene frames. Run all commands below from the repository root.
+This API serves camera clients on humanoid Jetsons: the robot captures and uploads RGB-D, and the server performs continuous pose tracking. Run all commands below from the repository root.
 
 ## Start the server
 
@@ -19,44 +19,41 @@ hostname -I
 
 ## Install and run the client
 
-The client supports RealSense (default) and Orbbec Gemini 335. After cloning, create a separate minimal environment at the repository root; Python 3.10 is recommended:
+Create and activate the client environment on the robot's Jetson:
 
 ```bash
-python3.10 -m venv .venv-client
+uv venv .venv-client --python=3.10
 source .venv-client/bin/activate
 ```
 
-For Gemini 335, install and run:
+Replace `<server-ip>` below with the inference server's actual IP.
+
+### 1. Agibot X2 + Orbbec Gemini355
 
 ```bash
-python -m pip install --no-deps -r requirements-client-orbbec.txt
-python -m wapr_realsense.client --url http://<server-ip>:8000 --camera orbbec
+uv pip install --upgrade pyorbbecsdk2
+unset LD_LIBRARY_PATH
+aima em stop-app orbbec_camera
+python -m wapr_realsense.client --url "http://<server-ip>:8000" --camera orbbec
 ```
 
-For RealSense, install and run:
+`unset LD_LIBRARY_PATH` avoids loading another version of the Orbbec SDK shared libraries.
+
+### 2. Unitree G1 + RealSense
 
 ```bash
-python -m pip install -r requirements-client-realsense.txt
-python -m wapr_realsense.client --url http://<server-ip>:8000 --camera realsense
+uv pip install pyrealsense2
+python -m wapr_realsense.client --url "http://<server-ip>:8000" --camera realsense
 ```
 
-The [shared requirements](../requirements-client.txt) contain only NumPy and headless OpenCV. The [Orbbec requirements](../requirements-client-orbbec.txt) add `pyorbbecsdk2`; the [RealSense requirements](../requirements-client-realsense.txt) add `pyrealsense2`. HTTP uses the Python standard library. Orbbec SDK 2.1.3 also declares viewer/example dependencies such as Open3D and pygame, so its minimal installation uses `--no-deps`; every package used by this client is explicitly listed in the requirements files.
+## Preview and common options
 
-Run from the repository root; `pip install -e .` is unnecessary. The client does not need the server's `uv sync`, `scripts/setup_runtime.py`, PyTorch, TensorRT, YOLOE, model weights or a GPU. In the [official Orbbec SDK installation guide](https://orbbec.github.io/pyorbbecsdk/en/source/2_installation/install_the_package.html), the distribution is named `pyorbbecsdk2` and the Python import is `pyorbbecsdk`.
+Open `http://<server-ip>:8000` in a browser to view tracking and poses. Each server handles one client at a time; the client continuously uploads the latest RGB-D frames after startup.
 
-On Windows, activate with `.venv-client\Scripts\Activate.ps1` after creating the environment; the remaining `python` commands are the same.
+Append `--serial SERIAL` to select a camera, or `--width 640 --height 480 --fps 30` to set the capture size and frame rate.
 
-## Camera settings
-
-Use `--serial SERIAL` to select a device. `--width` / `--height` select the color image size; `--fps` selects the common RGB/depth capture rate, for example `--width 640 --height 480 --fps 30`. If native depth has a different resolution, the adapter selects a nearby depth profile at the same FPS and uses SDK software D2C to match the requested color size. Unsupported color settings report available device profiles instead of silently changing them. RealSense can also be selected explicitly with `--camera realsense`.
-
-The Gemini 335 adapter enables frame synchronization and complete RGB-D frame sets, converts the SDK millimeter depth scale to meters, and preserves sensor timestamps. Software D2C produces rectified depth, so only the raw color image is rectified, using the aligned depth intrinsics as the uploaded `K`; depth is not warped a second time. This follows the [Orbbec alignment implementation](https://github.com/orbbec/OrbbecSDK_v2/blob/main/src/filter/publicfilters/Align.cpp). Only the newest captured frame is retained. Both cameras use the same server API and persistent tracking state.
-
-On Linux, if enumeration or streaming fails, check the USB 3 connection and camera ownership, and install the udev rules described in the official SDK installation guide. The inference server does not need the Orbbec camera SDK.
-
-## Web preview and tracking behavior
-
-Open `http://<server-ip>:8000` to see the latest pose overlay, status, timing and pose result. The server never opens a local camera in API mode. It retains **one tracking state**: the first frame initializes, subsequent frames use the preceding pose for tracking, and automatic mode searches again after loss. Kalman prediction and bounded recovery follow the server config. Send one frame at a time and wait for its result before sending the next; there are no client IDs or sessions. The example client reads the newest available camera frame after each response, avoiding a capture backlog. The first inference can take longer while backend components load lazily.
+<details>
+<summary>HTTP / Python reference for custom clients</summary>
 
 ## HTTP API
 
@@ -108,6 +105,8 @@ first_result = tracker.track(first_frame, reset=True)  # add bbox=[x, y, w, h] f
 next_result = tracker.track(next_frame)
 tracker.reset()
 ```
+
+</details>
 
 ## Connection troubleshooting
 
